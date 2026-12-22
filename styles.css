@@ -1,0 +1,86 @@
+/* =========================================================
+   RFQ-9 | MEDICAL RFQ — Custom Stylesheet
+   ========================================================= */
+
+body {
+    font-family: 'Cairo', sans-serif;
+    background: linear-gradient(135deg, #0066B3 0%, #00407A 55%, #002B54 100%);
+    background-attachment: fixed;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* انتقالات ناعمة بين الصفحات */
+.page-view {
+    animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes fadeSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* شريط تمرير مخصص */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+    background: #0066B3;
+    border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #004E8A;
+}
+
+/* تنسيقات محتوى شروط وأحكام المجموعة */
+#terms-dropdown-content p {
+    margin-bottom: 0.5rem;
+}
+#terms-dropdown-content .term-item {
+    background: #f8fafc;
+    border-right: 4px solid #0066B3;
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-weight: 600;
+}
+#terms-dropdown-content .term-warning {
+    background: #fef2f2;
+    border-right: 4px solid #C8102E;
+    color: #991b1b;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+/* عناصر قائمة الدول */
+.country-item {
+    transition: background 0.15s ease;
+}
+.country-item:hover {
+    background: #f0f9ff;
+}
+
+/* بطاقات الطلبات في لوحة المشرف */
+.request-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.request-card:hover {
+    box-shadow: 0 12px 28px rgba(0, 102, 179, 0.14);
+}
+
+/* حقول الإدخال */
+input[type="text"],
+input[type="tel"],
+input[type="password"] {
+    transition: all 0.2s ease;
+}

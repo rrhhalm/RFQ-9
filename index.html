@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RFQ-9 | MEDICAL RFQ - بوابة الانضمام للمجموعة</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { cairo: ['Cairo', 'sans-serif'] },
+                    colors: {
+                        rfq: {
+                            blue: '#0066B3',
+                            darkBlue: '#004E8A',
+                            cyan: '#00B4D8',
+                            sky: '#38BDF8',
+                            red: '#C8102E',
+                            slate: '#1E293B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="text-rfq-slate antialiased selection:bg-rfq-cyan selection:text-white">
+
+    <!-- نافذة رسالة OTP الواردة (محاكاة واتساب / SMS) -->
+    <div id="sms-popup" class="fixed top-5 left-5 z-[60] hidden max-w-sm w-[92%] sm:w-96 bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 p-4 transition-all duration-300">
+        <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/40">
+                <i data-lucide="message-square-text" class="w-5 h-5"></i>
+            </div>
+            <div class="flex-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-emerald-400">RFQ-9 | التحقق عبر واتساب / SMS</span>
+                    <button onclick="closeSmsPopup()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <p class="text-xs text-slate-300 mt-1">رمز التحقق الخاص بك هو:</p>
+                <div class="flex items-center justify-between mt-2 bg-slate-800 rounded-xl px-3 py-2 border border-slate-700">
+                    <span id="sms-otp-code" class="text-2xl font-black tracking-[0.35em] text-white" dir="ltr"></span>
+                    <button onclick="copyOtpCode()" class="text-xs font-bold bg-rfq-cyan/20 text-rfq-sky hover:bg-rfq-cyan/30 px-2.5 py-1 rounded-lg transition">نسخ الرمز</button>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1.5">صالح لمدة 5 دقائق. لا تشاركه مع أي شخص.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- حاوية التنبيهات العائمة (Toast) -->
+    <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- نافذة تكبير الصور (البزنس كارد / إيصال الدفع) -->
+    <div id="image-modal" class="fixed inset-0 z-50 hidden bg-slate-900/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeImageModal()">
+        <div class="relative bg-white rounded-3xl p-4 max-w-2xl w-full shadow-2xl border-2 border-rfq-slate" onclick="event.stopPropagation()">
+            <div class="flex items-center justify-between mb-3 px-1">
+                <span class="font-bold text-rfq-slate flex items-center gap-2">
+                    <i data-lucide="credit-card" class="w-5 h-5 text-rfq-blue"></i>
+                    <span id="modal-title">معاينة الصورة</span>
+                </span>
+                <button onclick="closeImageModal()" class="p-2 rounded-full hover:bg-slate-100 text-slate-600 transition">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <img id="modal-img" src="" alt="Preview" class="w-full h-auto max-h-[72vh] object-contain rounded-2xl border border-slate-200 bg-slate-50">
+        </div>
+    </div>
+
+    <!-- الشريط العلوي الموحد -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b-2 border-rfq-slate/10 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <!-- الشعار والعنوان -->
+            <button onclick="handleBrandClick()" class="flex items-center gap-3 text-right group focus:outline-none">
+                <div class="w-12 h-12 rounded-full bg-rfq-blue p-1 border-2 border-rfq-slate shadow-sm flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-105 transition">
+                    <img src="rfq9-logo.jpg" alt="RFQ-9" class="w-full h-full object-cover rounded-full"
+                         onerror="this.onerror=null; this.src='https://via.placeholder.com/80/0066B3/ffffff?text=RFQ-9'">
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-tight text-rfq-blue leading-none">RFQ-9</h1>
+                    <p class="text-[11px] font-bold text-rfq-red mt-0.5">MEDICAL RFQ | مجموعة طلبات عروض الأسعار</p>
+                </div>
+            </button>
+
+            <!-- أدوات الجهة اليسرى -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- قائمة الشروط المنسدلة (للعضو بعد تسجيل الدخول) -->
+                <div id="member-terms-dropdown" class="relative hidden">
+                    <button onclick="toggleTermsDropdown()" class="flex items-center gap-1.5 bg-sky-50 hover:bg-sky-100 text-rfq-blue border border-rfq-cyan/40 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold shadow-sm transition">
+                        <i data-lucide="scroll-text" class="w-4 h-4"></i>
+                        <span>شروط وأحكام المجموعة</span>
+                        <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                    </button>
+                    <div id="terms-dropdown-panel" class="hidden absolute left-0 mt-2 w-[90vw] sm:w-[420px] max-h-[75vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border-2 border-rfq-slate/20 p-4 z-50 text-right">
+                        <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-3">
+                            <span class="font-black text-rfq-blue text-sm flex items-center gap-1.5">
+                                <i data-lucide="shield-alert" class="w-4 h-4 text-rfq-red"></i>
+                                شروط وأحكام مجموعة MEDICAL RFQ
+                            </span>
+                            <button onclick="toggleTermsDropdown()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+                        </div>
+                        <div id="terms-dropdown-content" class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed"></div>
+                    </div>
+                </div>
+
+                <!-- شارة المستخدم المسجل -->
+                <div id="user-badge" class="hidden items-center gap-2 bg-slate-100 border border-slate-300 rounded-full px-3 py-1.5 text-xs sm:text-sm font-bold text-rfq-slate">
+                    <span id="header-user-flag"></span>
+                    <span id="header-user-name" dir="ltr"></span>
+                    <button onclick="logout()" title="تسجيل الخروج" class="mr-1 text-rfq-red hover:bg-red-50 p-1 rounded-full transition">
+                        <i data-lucide="log-out" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- زر العودة للوحة المشرف (يظهر فقط للمشرف) -->
+                <button id="admin-panel-return-btn" onclick="navigateTo('admin')" class="hidden items-center gap-2 bg-rfq-slate hover:bg-slate-800 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-md transition">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4 text-rfq-sky"></i>
+                    <span>لوحة التحكم</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- الحاوية الرئيسية -->
+    <main class="max-w-5xl mx-auto px-4 py-8 sm:py-10">
+
+        <!-- ================= 1: شاشة الدخول الموحدة ================= -->
+        <section id="view-login" class="page-view max-w-4xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-12 bg-white rounded-3xl shadow-2xl border-2 border-rfq-slate overflow-visible">
+                <!-- الجانب البصري -->
+                <div class="md:col-span-5 bg-gradient-to-br from-rfq-blue to-rfq-darkBlue p-8 rounded-t-3xl md:rounded-r-3xl md:rounded-t-none text-white flex flex-col items-center justify-center text-center relative overflow-hidden">
+                    <div class="absolute w-48 h-48 rounded-full bg-rfq-cyan/20 -top-12 -left-12"></div>
+                    <div class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-white p-1.5 border-4 border-white shadow-2xl mb-4 overflow-hidden">
+                        <img src="rfq9-logo.jpg" alt="RFQ-9" class="w-full h-full object-cover rounded-full"
+                             onerror="this.onerror=null; this.src='https://via.placeholder.com/200/0066B3/ffffff?text=RFQ-9'">
+                    </div>
+                    <h2 class="text-2xl font-black">RFQ-9 | MEDICAL RFQ</h2>
+                    <p class="text-sm text-sky-100 mt-2 leading-relaxed">
+                        مجموعة تختص بطلبات واستشارات المستشفيات والعيادات والشركات والمعارض والمصانع الطبية.
+                    </p>
+                </div>
+
+                <!-- نموذج الدخول الذكي -->
+                <div class="md:col-span-7 p-6 sm:p-9">
+                    <h2 class="text-2xl font-black text-rfq-slate">تسجيل الدخول</h2>
+                    <p class="text-sm text-slate-500 mt-1 mb-6">أدخل رقم هاتفك للانضمام كعضو، أو أدخل بيانات الدخول الإدارية للمشرف.</p>
+
+                    <div class="space-y-4">
+                        <!-- اختيار الدولة بقائمة منسدلة وبحث -->
+                        <div id="phone-mode-box">
+                            <label class="block text-sm font-bold text-rfq-slate mb-2">الدولة (مع رمز الاتصال الدولي)</label>
+                            <div class="relative" id="country-dropdown-wrapper">
+                                <button type="button" onclick="toggleCountryDropdown()" id="country-select-btn" class="w-full flex items-center justify-between p-3 rounded-2xl border-2 border-rfq-blue bg-sky-50 font-bold text-rfq-slate transition">
+                                    <div class="flex items-center gap-2.5" id="country-selected-display">
+                                        <span class="text-xl">🇸🇦</span>
+                                        <span>السعودية</span>
+                                        <span class="text-xs text-rfq-blue font-extrabold" dir="ltr">(+966)</span>
+                                    </div>
+                                    <i data-lucide="chevrons-up-down" class="w-4 h-4 text-rfq-blue"></i>
+                                </button>
+
+                                <!-- لوحة البحث والقائمة -->
+                                <div id="country-dropdown-panel" class="hidden absolute right-0 left-0 mt-2 bg-white rounded-2xl shadow-2xl border-2 border-rfq-slate/20 z-50 overflow-hidden">
+                                    <div class="p-2.5 border-b border-slate-200 bg-slate-50 flex items-center gap-2">
+                                        <i data-lucide="search" class="w-4 h-4 text-rfq-blue shrink-0"></i>
+                                        <input type="text" id="country-search-input" placeholder="ابحث عن الدولة بالاسم أو المفتاح (مثال: السعودية، Egypt، 966)..."
+                                               oninput="filterCountries(this.value)"
+                                               class="w-full bg-transparent outline-none text-sm font-bold text-rfq-slate py-1">
+                                        <button type="button" onclick="clearCountrySearch()" id="country-search-clear" class="hidden text-slate-400 hover:text-slate-700">
+                                            <i data-lucide="x" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                    <div id="country-list-container" class="max-h-56 overflow-y-auto divide-y divide-slate-100"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- حقل موحد: رقم الهاتف أو اسم المستخدم -->
+                        <div>
+                            <label for="unified-input" class="block text-sm font-bold text-rfq-slate mb-1.5">رقم الهاتف (الواتساب) أو اسم المستخدم</label>
+                            <div class="relative flex items-center" dir="ltr">
+                                <span id="selected-code-display" class="absolute left-3 bg-slate-100 text-rfq-slate font-extrabold text-sm px-2.5 py-1.5 rounded-xl border border-slate-300">+966</span>
+                                <input id="unified-input" type="text" placeholder="5XXXXXXXX" autocomplete="off"
+                                       oninput="handleUnifiedInput(this.value)"
+                                       class="w-full pl-20 pr-4 py-3.5 rounded-2xl border-2 border-slate-300 focus:border-rfq-blue focus:ring-4 focus:ring-rfq-sky/20 outline-none font-bold text-lg tracking-wider transition">
+                            </div>
+                            <p id="input-hint" class="text-xs text-slate-500 mt-1.5">أدخل 9 أرقام للسعودية (مثال: 501234567)</p>
+                            <p id="input-error" class="hidden text-xs font-bold text-rfq-red mt-1.5"></p>
+                        </div>
+
+                        <!-- حقل كلمة المرور الإدارية (يظهر تلقائياً عند كتابة اسم مستخدم) -->
+                        <div id="admin-password-box" class="hidden">
+                            <label for="admin-password-input" class="block text-sm font-bold text-rfq-slate mb-1.5">كلمة المرور الإدارية</label>
+                            <div class="relative">
+                                <input id="admin-password-input" type="password" placeholder="أدخل كلمة المرور"
+                                       class="w-full px-4 py-3.5 rounded-2xl border-2 border-rfq-slate focus:border-rfq-blue focus:ring-4 focus:ring-rfq-sky/20 outline-none font-bold text-base transition">
+                                <button type="button" onclick="togglePasswordVisibility()" class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- زر إرسال OTP للعضو -->
+                        <button id="btn-send-otp" onclick="sendOTP()" class="w-full bg-rfq-blue hover:bg-rfq-darkBlue text-white font-extrabold py-3.5 rounded-2xl shadow-lg shadow-rfq-blue/30 transition active:scale-[0.98] flex items-center justify-center gap-2">
+                            <span>متابعة وإرسال رمز التحقق</span>
+                            <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                        </button>
+
+                        <!-- زر دخول المشرف -->
+                        <button id="btn-admin-login" onclick="loginAsAdmin()" class="hidden w-full bg-rfq-slate hover:bg-slate-800 text-white font-extrabold py-3.5 rounded-2xl shadow-lg transition active:scale-[0.98] items-center justify-center gap-2">
+                            <i data-lucide="lock" class="w-5 h-5 text-rfq-sky"></i>
+                            <span>دخول لوحة التحكم</span>
+                        </button>
+                    </div>
+
+                    <!-- خطوة إدخال OTP -->
+                    <div id="login-step-otp" class="hidden mt-6 pt-6 border-t border-slate-200 space-y-4">
+                        <div class="bg-sky-50 border border-rfq-cyan/40 rounded-2xl p-3 text-center">
+                            <p class="text-xs text-slate-600">تم إرسال رمز التحقق إلى <strong id="otp-phone-display" dir="ltr" class="text-rfq-blue"></strong></p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-rfq-slate mb-2 text-center">أدخل رمز التحقق (OTP) المكون من 4 أرقام</label>
+                            <input id="otp-input" type="text" maxlength="4" placeholder="••••"
+                                   class="w-full text-center tracking-[0.8em] py-3.5 rounded-2xl border-2 border-rfq-blue font-black text-2xl text-rfq-slate focus:ring-4 focus:ring-rfq-sky/25 outline-none" dir="ltr">
+                        </div>
+                        <div class="flex gap-3">
+                            <button onclick="cancelOtpStep()" class="px-4 py-3 rounded-2xl border-2 border-slate-300 font-bold text-slate-600 hover:bg-slate-50 transition text-sm">تغيير الرقم</button>
+                            <button onclick="verifyOTP()" class="flex-1 bg-rfq-cyan hover:bg-sky-500 text-white font-extrabold py-3 rounded-2xl shadow-lg transition active:scale-[0.98] flex items-center justify-center gap-2">
+                                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                                <span>تأكيد ودخول</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 2: الصفحة الرئيسية للعضو ================= -->
+        <section id="view-home" class="page-view hidden max-w-3xl mx-auto space-y-6">
+            <div class="bg-white rounded-3xl shadow-2xl border-2 border-rfq-slate p-6 sm:p-8 text-center relative overflow-hidden">
+                <div class="w-24 h-24 mx-auto rounded-full bg-white border-4 border-rfq-blue shadow-lg p-1 mb-4 overflow-hidden">
+                    <img src="rfq9-logo.jpg" alt="RFQ-9" class="w-full h-full object-cover rounded-full"
+                         onerror="this.onerror=null; this.src='https://via.placeholder.com/120/0066B3/ffffff?text=RFQ-9'">
+                </div>
+                <span class="inline-flex items-center gap-1.5 bg-sky-100 text-rfq-blue font-extrabold text-xs px-3 py-1 rounded-full mb-3">
+                    <i data-lucide="stethoscope" class="w-3.5 h-3.5"></i>
+                    MEDICAL RFQ | مجتمع المستشفيات والعيادات والمصانع الطبية
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-black text-rfq-slate mb-2">
+                    أهلاً بك في مجموعة <span class="text-rfq-blue">RFQ-9</span>
+                </h2>
+                <p class="text-slate-600 text-sm sm:text-base max-w-xl mx-auto mb-6 leading-relaxed">
+                    مجموعة تختص بطلبات واستشارات المستشفيات والعيادات والشركات والمعارض والمصانع الطبية.
+                </p>
+
+                <!-- بطاقة حالة الطلب الحالي -->
+                <div id="home-status-card" class="hidden mb-6 text-right rounded-2xl p-4 border-2"></div>
+
+                <button onclick="navigateTo('join-options')" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-rfq-blue hover:bg-rfq-darkBlue text-white font-black text-lg px-8 py-4 rounded-2xl shadow-xl shadow-rfq-blue/35 border-2 border-rfq-slate/20 transition transform hover:-translate-y-0.5 active:scale-95">
+                    <i data-lucide="user-plus" class="w-6 h-6 text-rfq-sky"></i>
+                    <span>الانضمام إلى مجموعة RFQ-9</span>
+                    <i data-lucide="arrow-left" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="bg-white/95 rounded-3xl p-6 border-2 border-rfq-slate/15 shadow-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="font-black text-rfq-slate text-lg flex items-center gap-2">
+                        <i data-lucide="file-check-2" class="w-5 h-5 text-rfq-blue"></i>
+                        نظرة عامة على شروط الانضمام
+                    </h3>
+                    <button onclick="toggleTermsDropdown(true)" class="text-xs font-bold text-rfq-blue hover:underline">عرض كامل الشروط والأحكام</button>
+                </div>
+                <p class="text-sm text-slate-600 leading-relaxed">
+                    انضمامك للمجموعة يعني موافقتك الكاملة على شروط الإدارة، منع نشر الروابط الدعائية، إرفاق تراخيص SFDA للمنتجات الطبية، ومنع الأدوية المقننة نهائياً. يمكنك الاطلاع على التفاصيل الكاملة من القائمة المنسدلة أعلى الصفحة.
+                </p>
+            </div>
+        </section>
+
+        <!-- ================= 3: اختيار طريقة الانضمام ================= -->
+        <section id="view-join-options" class="page-view hidden max-w-3xl mx-auto">
+            <div class="flex items-center justify-between mb-5">
+                <button onclick="navigateTo('home')" class="inline-flex items-center gap-2 bg-white/90 hover:bg-white text-rfq-slate font-bold text-sm px-4 py-2 rounded-full shadow transition">
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    العودة للرئيسية
+                </button>
+                <h2 class="text-white font-black text-xl sm:text-2xl">اختر طريقة الانضمام</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- خيار الاشتراك المدفوع -->
+                <button onclick="startFlow('paid')" class="group text-right bg-white rounded-3xl p-6 border-2 border-rfq-slate shadow-2xl hover:border-rfq-cyan transition transform hover:-translate-y-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-rfq-blue text-white flex items-center justify-center shadow-lg group-hover:scale-105 transition">
+                                <i data-lucide="crown" class="w-7 h-7 text-amber-300"></i>
+                            </div>
+                            <span class="bg-rfq-red text-white text-xs font-black px-3 py-1 rounded-full">أولوية فورية</span>
+                        </div>
+                        <h3 class="text-xl font-black text-rfq-slate mb-2">الانضمام عن طريق الاشتراك</h3>
+                        <p class="text-sm text-slate-600 mb-4">انضم بسرعة عبر التحقق من البزنس كارد ثم دفع رسوم الاشتراك عبر STC Pay.</p>
+                        <ul class="space-y-2 text-xs font-bold text-slate-700 mb-6">
+                            <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sky-100 text-rfq-blue flex items-center justify-center">1</span> رفع صورة البزنس كارد ومراجعة المشرف</li>
+                            <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-sky-100 text-rfq-blue flex items-center justify-center">2</span> دفع 50 ريال سعودي عبر STC Pay وإرفاق الإيصال</li>
+                        </ul>
+                    </div>
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <div>
+                            <span class="text-2xl font-black text-rfq-blue">50 ر.س</span>
+                        </div>
+                        <span class="inline-flex items-center gap-1 bg-rfq-blue text-white font-bold text-sm px-4 py-2 rounded-xl group-hover:bg-rfq-cyan transition">
+                            اختيار
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                </button>
+
+                <!-- خيار قائمة الانتظار -->
+                <button onclick="startFlow('waitlist')" class="group text-right bg-white rounded-3xl p-6 border-2 border-rfq-slate shadow-2xl hover:border-rfq-blue transition transform hover:-translate-y-1 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-rfq-slate flex items-center justify-center border border-slate-200 group-hover:scale-105 transition">
+                                <i data-lucide="clock" class="w-7 h-7 text-rfq-cyan"></i>
+                            </div>
+                            <span class="bg-emerald-100 text-emerald-700 text-xs font-black px-3 py-1 rounded-full">مجاني / حسب الدور</span>
+                        </div>
+                        <h3 class="text-xl font-black text-rfq-slate mb-2">الانضمام عن طريق الانتظار</h3>
+                        <p class="text-sm text-slate-600 mb-4">سجل في قائمة الانتظار ليتم إضافتك تباعاً حسب الدور عند توفر المقاعد.</p>
+                        <ul class="space-y-2 text-xs font-bold text-slate-700 mb-6">
+                            <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-slate-100 text-rfq-slate flex items-center justify-center">1</span> رفع صورة البزنس كارد ومراجعة المشرف</li>
+                            <li class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-slate-100 text-rfq-slate flex items-center justify-center">2</span> التسجيل في قائمة الانتظار حسب الدور</li>
+                        </ul>
+                    </div>
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                        <span class="text-xl font-black text-emerald-600">مجاني</span>
+                        <span class="inline-flex items-center gap-1 bg-rfq-slate text-white font-bold text-sm px-4 py-2 rounded-xl group-hover:bg-rfq-blue transition">
+                            اختيار
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </span>
+                    </div>
+                </button>
+            </div>
+        </section>
+
+        <!-- ================= 4: مسار الاشتراك المدفوع ================= -->
+        <section id="view-paid-flow" class="page-view hidden max-w-2xl mx-auto space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="navigateTo('join-options')" class="inline-flex items-center gap-2 bg-white/90 hover:bg-white text-rfq-slate font-bold text-sm px-4 py-2 rounded-full shadow transition">
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    تغيير الطريقة
+                </button>
+                <span class="bg-white/20 text-white font-bold text-sm px-3 py-1 rounded-full border border-white/30">مسار الاشتراك (50 ر.س)</span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-2xl border-2 border-rfq-slate p-6 sm:p-8">
+                <div class="flex items-center justify-between mb-8 relative">
+                    <div class="flex items-center gap-2 z-10 bg-white pl-2">
+                        <span id="paid-step1-circle" class="w-8 h-8 rounded-full bg-rfq-blue text-white font-black flex items-center justify-center text-sm">1</span>
+                        <span class="text-xs sm:text-sm font-bold text-rfq-slate">البزنس كارد</span>
+                    </div>
+                    <div class="flex-1 h-1 bg-slate-200 mx-2 rounded-full overflow-hidden">
+                        <div id="paid-progress-bar" class="h-full bg-rfq-cyan w-1/2 transition-all duration-500"></div>
+                    </div>
+                    <div class="flex items-center gap-2 z-10 bg-white pr-2">
+                        <span id="paid-step2-circle" class="w-8 h-8 rounded-full bg-slate-200 text-slate-500 font-black flex items-center justify-center text-sm">2</span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-500">الدفع عبر STC Pay</span>
+                    </div>
+                </div>
+                <div id="paid-flow-content"></div>
+            </div>
+        </section>
+
+        <!-- ================= 5: مسار قائمة الانتظار ================= -->
+        <section id="view-waitlist-flow" class="page-view hidden max-w-2xl mx-auto space-y-5">
+            <div class="flex items-center justify-between">
+                <button onclick="navigateTo('join-options')" class="inline-flex items-center gap-2 bg-white/90 hover:bg-white text-rfq-slate font-bold text-sm px-4 py-2 rounded-full shadow transition">
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    تغيير الطريقة
+                </button>
+                <span class="bg-white/20 text-white font-bold text-sm px-3 py-1 rounded-full border border-white/30">مسار قائمة الانتظار</span>
+            </div>
+
+            <div class="bg-white rounded-3xl shadow-2xl border-2 border-rfq-slate p-6 sm:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="flex items-center gap-2">
+                        <span id="wait-step1-circle" class="w-8 h-8 rounded-full bg-rfq-blue text-white font-black flex items-center justify-center text-sm">1</span>
+                        <span class="text-xs sm:text-sm font-bold text-rfq-slate">رفع البزنس كارد</span>
+                    </div>
+                    <div class="flex-1 h-1 bg-slate-200 mx-2 rounded-full overflow-hidden">
+                        <div id="wait-progress-bar" class="h-full bg-emerald-500 w-1/2 transition-all duration-500"></div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="wait-step2-circle" class="w-8 h-8 rounded-full bg-slate-200 text-slate-500 font-black flex items-center justify-center text-sm">2</span>
+                        <span class="text-xs sm:text-sm font-bold text-slate-500">تأكيد الدور</span>
+                    </div>
+                </div>
+                <div id="waitlist-flow-content"></div>
+            </div>
+        </section>
+
+        <!-- ================= 6: لوحة تحكم المشرف ================= -->
+        <section id="view-admin" class="page-view hidden space-y-6">
+            <div class="bg-white rounded-3xl shadow-2xl border-2 border-rfq-slate p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4 mb-5">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 rounded-2xl bg-rfq-slate text-rfq-sky flex items-center justify-center">
+                            <i data-lucide="layout-dashboard" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl sm:text-2xl font-black text-rfq-slate">لوحة تحكم المشرف</h2>
+                            <p class="text-xs text-slate-500">مراجعة البزنس كارد، التحقق من إيصالات STC Pay، قائمة الانتظار، وسجل الأعضاء</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openChangePasswordModal()" class="text-xs font-bold text-rfq-blue hover:bg-sky-50 px-3 py-2 rounded-xl border border-sky-200 transition flex items-center gap-1.5">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+                            تغيير كلمة المرور
+                        </button>
+                    </div>
+                </div>
+
+                <!-- إشعارات المشرف -->
+                <div id="admin-notifications-area" class="hidden mb-5 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4"></div>
+
+                <!-- التبويبات -->
+                <div class="flex flex-wrap gap-2 mb-6">
+                    <button onclick="switchAdminTab('pending')" id="tab-pending" class="admin-tab flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition bg-rfq-blue text-white shadow">
+                        <i data-lucide="scan-eye" class="w-4 h-4"></i>
+                        مراجعة البطاقات
+                        <span id="count-pending" class="bg-white/25 px-2 py-0.5 rounded-full text-xs">0</span>
+                    </button>
+                    <button onclick="switchAdminTab('paid')" id="tab-paid" class="admin-tab flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                        <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+                        المشتركين وإيصالات STC Pay
+                        <span id="count-paid" class="bg-slate-300 text-slate-800 px-2 py-0.5 rounded-full text-xs">0</span>
+                    </button>
+                    <button onclick="switchAdminTab('waitlist')" id="tab-waitlist" class="admin-tab flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                        <i data-lucide="list-ordered" class="w-4 h-4"></i>
+                        قائمة الانتظار
+                        <span id="count-waitlist" class="bg-slate-300 text-slate-800 px-2 py-0.5 rounded-full text-xs">0</span>
+                    </button>
+                    <button onclick="switchAdminTab('users')" id="tab-users" class="admin-tab flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                        سجل الدخول والأعضاء
+                        <span id="count-users" class="bg-slate-300 text-slate-800 px-2 py-0.5 rounded-full text-xs">0</span>
+                    </button>
+                </div>
+
+                <div id="admin-tab-content" class="min-h-[280px]"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="text-center text-white/85 text-xs py-6 px-4 space-y-1">
+        <p class="font-bold">MEDICAL RFQ — مجموعة تختص بطلبات واستشارات المستشفيات والعيادات والشركات والمعارض والمصانع الطبية</p>
+        <p class="opacity-80">جميع الحقوق محفوظة © <span id="footer-year"></span> — RFQ-9</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>
